@@ -6,7 +6,26 @@
     <title>Admin - User Management Portal</title>
     <style>
         body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
-        h2 { color: #6a0dad; }
+        h2 { color: #6a0dad; margin-bottom: 15px; }
+        
+        .search-container {
+            margin-bottom: 20px;
+        }
+        .search-input {
+            width: 100%;
+            max-width: 400px;
+            padding: 10px 14px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .search-input:focus {
+            border-color: #8a2be2;
+            box-shadow: 0 0 5px rgba(138, 43, 226, 0.3);
+        }
+
         table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
         th { background-color: #8a2be2; color: white; text-transform: uppercase; font-size: 0.85rem; }
@@ -20,11 +39,23 @@
 <body>
 
     <h2>User Management Portal</h2>
+
+    <!-- Search Input Bar -->
+    <div class="search-container">
+        <input 
+            type="text" 
+            id="searchInput" 
+            class="search-input" 
+            placeholder="Search by Shop ID, Name, Email, or Mobile..."
+        >
+    </div>
+
     <table>
         <thead>
             <tr>
                 <th>S.No</th>
                 <th>Shop ID</th>
+                <th>Date of Joining</th>
                 <th>Name</th>
                 <th>Email</th>
                 <th>Mobile Number</th>
@@ -34,7 +65,7 @@
             </tr>
         </thead>
         <tbody id="userTableBody">
-            <tr><td colspan="8">Loading data...</td></tr>
+            <tr><td colspan="9">Loading data...</td></tr>
         </tbody>
     </table>
 
@@ -49,52 +80,94 @@
 
         const db = getDatabase(initializeApp(firebaseConfig));
         const userTableBody = document.getElementById('userTableBody');
+        const searchInput = document.getElementById('searchInput');
+
+        let allUsers = []; // Stores master array of users
 
         async function fetchUsers() {
             try {
                 const snapshot = await get(ref(db, 'users'));
                 if (!snapshot.exists()) {
-                    userTableBody.innerHTML = '<tr><td colspan="8">No users found.</td></tr>';
+                    userTableBody.innerHTML = '<tr><td colspan="9">No users found.</td></tr>';
                     return;
                 }
 
-                userTableBody.innerHTML = '';
-                let count = 1;
-                const now = Date.now();
-                const trialDuration = 86400000; // 24 hours in ms
-
+                allUsers = [];
                 snapshot.forEach((child) => {
                     const user = child.val();
-                    const shopId = child.key;
-                    
-                    // Logic: Check if demo is expired based on createdAt timestamp
-                    const isExpired = (now - user.createdAt) > trialDuration;
-                    const demoStatus = isExpired ? "Expired" : "Active";
-                    
-                    // Requirement Logic: Check for explicit 'active' subscription status
-                    const isSubActive = (user.subscriptionStatus === 'active');
-                    const requirement = (isExpired && !isSubActive) 
-                                        ? "Need Subscription" 
-                                        : "Subscription Active";
-
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${count++}</td>
-                        <td>${user.shopId || 'N/A'}</td>
-                        <td>${user.name || 'N/A'}</td>
-                        <td>${user.email || 'N/A'}</td>
-                        <td>${user.mobileNumber || 'N/A'}</td>
-                        <td class="${requirement === 'Need Subscription' ? 'need-sub' : 'active'}">${requirement}</td>
-                        <td class="${isExpired ? 'expired' : 'active'}">${demoStatus}</td>
-                        <td><button onclick="extendDemo('${shopId}')">Grant 1-Day</button></td>
-                    `;
-                    userTableBody.appendChild(row);
+                    user.keyShopId = child.key;
+                    allUsers.push(user);
                 });
+
+                renderUsers(allUsers);
             } catch (error) {
                 console.error("Error fetching data:", error);
-                userTableBody.innerHTML = '<tr><td colspan="8" style="color:red;">Error loading data.</td></tr>';
+                userTableBody.innerHTML = '<tr><td colspan="9" style="color:red;">Error loading data.</td></tr>';
             }
         }
+
+        function renderUsers(usersList) {
+            if (usersList.length === 0) {
+                userTableBody.innerHTML = '<tr><td colspan="9">No matching users found.</td></tr>';
+                return;
+            }
+
+            userTableBody.innerHTML = '';
+            let count = 1;
+            const now = Date.now();
+            const trialDuration = 86400000; // 24 hours in ms
+
+            usersList.forEach((user) => {
+                const shopId = user.keyShopId;
+                
+                const joinDate = user.createdAt 
+                    ? new Date(user.createdAt).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric'
+                      })
+                    : 'N/A';
+
+                const isExpired = (now - user.createdAt) > trialDuration;
+                const demoStatus = isExpired ? "Expired" : "Active";
+                
+                const isSubActive = (user.subscriptionStatus === 'active');
+                const requirement = (isExpired && !isSubActive) 
+                                    ? "Need Subscription" 
+                                    : "Subscription Active";
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${count++}</td>
+                    <td>${user.shopId || 'N/A'}</td>
+                    <td>${joinDate}</td>
+                    <td>${user.name || 'N/A'}</td>
+                    <td>${user.email || 'N/A'}</td>
+                    <td>${user.mobileNumber || 'N/A'}</td>
+                    <td class="${requirement === 'Need Subscription' ? 'need-sub' : 'active'}">${requirement}</td>
+                    <td class="${isExpired ? 'expired' : 'active'}">${demoStatus}</td>
+                    <td><button onclick="extendDemo('${shopId}')">Grant 1-Day</button></td>
+                `;
+                userTableBody.appendChild(row);
+            });
+        }
+
+        // Live filtering logic
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const filteredUsers = allUsers.filter((user) => {
+                const shopId = (user.shopId || '').toString().toLowerCase();
+                const name = (user.name || '').toLowerCase();
+                const email = (user.email || '').toLowerCase();
+                const mobile = (user.mobileNumber || '').toString().toLowerCase();
+
+                return shopId.includes(query) ||
+                       name.includes(query) ||
+                       email.includes(query) ||
+                       mobile.includes(query);
+            });
+            renderUsers(filteredUsers);
+        });
 
         // Global function to allow button access
         window.extendDemo = async (shopId) => {

@@ -114,10 +114,9 @@ function initThree() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf0f0f0);
 
-camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
-camera.position.set(1.5, 0.8, 7);
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+  camera.position.set(1.5, 0.8, 7);
 
-  // Added preserveDrawingBuffer: true for WebGL screenshot generation
   renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -132,7 +131,6 @@ camera.position.set(1.5, 0.8, 7);
   dir.position.set(0, 5, 5); 
   scene.add(dir);
 
-  // Soft Point Light at specified position (x: 0, y: 0, z: 1)
   const pt = new THREE.PointLight(0xffffff, 0.2); 
   pt.position.set(0, 0, 1.5); 
   scene.add(pt);
@@ -140,12 +138,11 @@ camera.position.set(1.5, 0.8, 7);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.4); 
   scene.add(hemi);
 
-  // High-Resolution & Crisp Mirror Setup (2048px without mipmap blur)
-cubeRenderTarget = new THREE.WebGLCubeRenderTarget(1024, {
-  generateMipmaps: false,
-  minFilter: THREE.LinearFilter,
-  magFilter: THREE.LinearFilter,
-});
+  cubeRenderTarget = new THREE.WebGLCubeRenderTarget(1024, {
+    generateMipmaps: false,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+  });
   cubeCamera = new THREE.CubeCamera(0.01, 100, cubeRenderTarget);
   scene.add(cubeCamera);
 
@@ -157,7 +154,6 @@ cubeRenderTarget = new THREE.WebGLCubeRenderTarget(1024, {
     envMapIntensity: 1.0,
   });
 
-  // Environment map
   try {
     const env = new THREE.CubeTextureLoader().load([
       'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/px.jpg',
@@ -174,50 +170,40 @@ cubeRenderTarget = new THREE.WebGLCubeRenderTarget(1024, {
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
 
-  // Animation loop with Dynamic Reflection Update
-(function animate() {
-  requestAnimationFrame(animate);
+  (function animate() {
+    requestAnimationFrame(animate);
 
-  const delta = clock.getDelta();
+    const delta = clock.getDelta();
 
-  // Auto rotation
-  if (autoRotate && gltfScene) {
-    gltfScene.rotation.y += rotationSpeed * delta;
-  }
-
-  // Update controls
-  controls.update();
-
-  // Render normal scene first
-  renderer.render(scene, camera);
-
-  // Update mirror reflection at a lower frequency
-  // instead of rendering the expensive cube camera every frame
-  if (mirrorMesh && gltfScene) {
-    mirrorFrameCounter++;
-
-    if (mirrorFrameCounter >= 4) {
-      mirrorFrameCounter = 0;
-
-      mirrorMesh.updateMatrixWorld(true);
-
-      mirrorMesh.getWorldPosition(cubeCamera.position);
-
-      const normalVector = new THREE.Vector3(0, 0, 1)
-        .applyQuaternion(
-          mirrorMesh.getWorldQuaternion(new THREE.Quaternion())
-        );
-
-      cubeCamera.position.addScaledVector(normalVector, 0.02);
-
-      mirrorMesh.visible = false;
-      cubeCamera.update(renderer, scene);
-      mirrorMesh.visible = true;
+    if (autoRotate && gltfScene) {
+      gltfScene.rotation.y += rotationSpeed * delta;
     }
-  }
-})();
 
-  // Window resize handler
+    controls.update();
+    renderer.render(scene, camera);
+
+    if (mirrorMesh && gltfScene) {
+      mirrorFrameCounter++;
+
+      if (mirrorFrameCounter >= 4) {
+        mirrorFrameCounter = 0;
+        mirrorMesh.updateMatrixWorld(true);
+        mirrorMesh.getWorldPosition(cubeCamera.position);
+
+        const normalVector = new THREE.Vector3(0, 0, 1)
+          .applyQuaternion(
+            mirrorMesh.getWorldQuaternion(new THREE.Quaternion())
+          );
+
+        cubeCamera.position.addScaledVector(normalVector, 0.02);
+
+        mirrorMesh.visible = false;
+        cubeCamera.update(renderer, scene);
+        mirrorMesh.visible = true;
+      }
+    }
+  })();
+
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
@@ -237,7 +223,6 @@ function loadGLBByIndex(idx) {
   isLoading = true;
   disableDesignButtons();
   
-  // Show global screen loader overlay
   const screenLoader = document.getElementById('screenLoader');
   if (screenLoader) screenLoader.style.display = 'flex';
 
@@ -260,7 +245,6 @@ function loadGLBByIndex(idx) {
       boundingBox.getCenter(center);
       controls.target.copy(center);
 
-// Height offset (+0.18) tilts the view ~2° downward towards the floor
       camera.position.set(1.5, center.y + 0.18, 7);
       controls.update();
 
@@ -276,7 +260,6 @@ function loadGLBByIndex(idx) {
         const meshName = child.name || "";
         const lowerName = meshName.toLowerCase();
 
-        // Target Glass / Cube.001 / Mirror mesh for Real-Time Reflection
         if (lowerName === 'glass' || lowerName === 'cube.001' || lowerName.includes('glass') || lowerName.includes('mirror')) {
           mirrorMesh = child;
           child.material = mirrorMaterial;
@@ -292,7 +275,7 @@ function loadGLBByIndex(idx) {
           mat.envMap = null;
         } else {
           if (scene.environment) mat.envMap = scene.environment;
-          mat.roughness = 0.35; // Roughness adjusted to eliminate white reflection spot on wall tiles
+          mat.roughness = 0.35;
           mat.metalness = 0.0;
         }
         mat.emissive = new THREE.Color(0x000000);
@@ -309,20 +292,13 @@ function loadGLBByIndex(idx) {
       renderer.domElement.style.display = 'block';
       document.getElementById('designFooter').style.display = 'flex';
       document.getElementById('designFooter').setAttribute('aria-hidden', 'false');
-      console.log("Loaded design", idx+1, "from", path);
 
       isLoading = false;
       enableDesignButtons();
       
-      // Hide global screen loader overlay
       if (screenLoader) screenLoader.style.display = 'none';
     },
-    (xhr) => {
-      if (xhr && xhr.loaded && xhr.total) {
-        const pct = Math.round((xhr.loaded / xhr.total) * 100);
-        console.log(`Loading ${path}: ${pct}%`);
-      }
-    },
+    undefined,
     (err) => {
       console.error("GLB load error", err);
       alert("Error loading model: " + path);
@@ -345,7 +321,6 @@ function applyUploadedTexturesToModel(root) {
   });
 }
 
-/* Dispose helper */
 function disposeObject(obj) {
   obj.traverse((c) => {
     if (c.isMesh) {
@@ -395,7 +370,7 @@ function setupUploadHandlers() {
       }
     });
 
-clearBtn.addEventListener('click', () => {
+    clearBtn.addEventListener('click', () => {
       input.value = "";
       preview.src = "";
       preview.style.display = 'none';
@@ -403,8 +378,7 @@ clearBtn.addEventListener('click', () => {
       clearBtn.style.display = 'none';
       if (errorEl) errorEl.style.display = 'none';
       
-      // Remove unique 2x4 key from localStorage
-      localStorage.removeItem(`saved_tile_2x4_${item.key}`);
+      localStorage.removeItem(`saved_tile_${item.key}`);
 
       if (item.key === 'L') { uploadedTextureL = null; }
       else if (item.key === 'D') { uploadedTextureD = null; }
@@ -436,11 +410,10 @@ function handleFile(file, preview, section, clearBtn, errorEl, key) {
   reader.onload = (ev) => {
     const dataUrl = ev.target.result;
     
-    // Save string data to localStorage with 2x4 unique prefix
     try {
-      localStorage.setItem(`saved_tile_2x4_${key}`, dataUrl);
+      localStorage.setItem(`saved_tile_${key}`, dataUrl);
     } catch(e) {
-      console.warn("localStorage quota exceeded. Storing image preview only.", e);
+      console.warn("localStorage quota exceeded.", e);
     }
 
     processAndApplyTexture(dataUrl, preview, section, clearBtn, key);
@@ -448,7 +421,6 @@ function handleFile(file, preview, section, clearBtn, errorEl, key) {
   reader.readAsDataURL(file);
 }
 
-// Extracted logic to process and generate textures from base64 string
 function processAndApplyTexture(dataUrl, preview, section, clearBtn, key) {
   preview.src = dataUrl;
   preview.style.display = 'block';
@@ -456,6 +428,13 @@ function processAndApplyTexture(dataUrl, preview, section, clearBtn, key) {
   clearBtn.style.display = 'inline-block';
 
   textureLoader.load(dataUrl, (tex) => {
+    // --- HD TEXTURE OPTIMIZATIONS APPLIED HERE ---
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); // Maximizes clarity at sharp oblique angles
+    
     tex.rotation = -Math.PI / 2;
     tex.flipY = false;
     tex.center.set(0.5, 0.5);
@@ -472,11 +451,9 @@ function processAndApplyTexture(dataUrl, preview, section, clearBtn, key) {
   });
 }
 
-// Function to check and load saved images from localStorage on startup
 function loadSavedTexturesFromStorage() {
   itemsConfig.forEach(item => {
-    // Reading from the 2x4 unique key
-    const savedData = localStorage.getItem(`saved_tile_2x4_${item.key}`);
+    const savedData = localStorage.getItem(`saved_tile_${item.key}`);
     if (savedData) {
       const preview = document.getElementById(item.previewId);
       const clearBtn = document.getElementById(item.clearId);
@@ -492,16 +469,13 @@ function wireUI() {
     renderer.domElement.style.display = 'block';
     document.getElementById('designFooter').style.display = 'flex';
     document.getElementById('designFooter').setAttribute('aria-hidden','false');
-    
-    // Show Go to Top button when model is generated
     document.getElementById('goToTopBtn').classList.add('show');
     
     const idx = modelPaths.findIndex(p => p && p.trim() !== "");
     if (idx >= 0) loadGLBByIndex(idx);
-    else alert("No GLB files provided in modelPaths. Edit the modelPaths array in the JS.");
+    else alert("No GLB files provided in modelPaths.");
   });
 
-  // Fullscreen button
   document.getElementById('fullscreenBtn').addEventListener('click', async () => {
     const el = renderer.domElement;
     if (!document.fullscreenElement) {
@@ -521,27 +495,18 @@ function wireUI() {
     }
   });
 
-  // Download PDF Button Handler (with Filename Prompt & Android WebView Compatibility)
   document.getElementById("downloadBtn").addEventListener("click", async () => {
     if (!modelLoadedFlag) {
       alert("Please generate a model first!");
       return;
     }
 
-    // Prompt user for custom PDF filename before generating
     const defaultFileName = `Bathroom_Design_${currentDesignIndex + 1 || 1}`;
     const userInput = prompt("Enter a name for your PDF file:", defaultFileName);
+    if (userInput === null) return;
 
-    // If user clicks Cancel, exit without downloading
-    if (userInput === null) {
-      return;
-    }
-
-    // Sanitize user input & append .pdf extension if omitted
     let fileName = userInput.trim() || defaultFileName;
-    if (!fileName.toLowerCase().endsWith('.pdf')) {
-      fileName += '.pdf';
-    }
+    if (!fileName.toLowerCase().endsWith('.pdf')) fileName += '.pdf';
 
     const screenLoader = document.getElementById('screenLoader');
     if (screenLoader) {
@@ -549,11 +514,9 @@ function wireUI() {
       screenLoader.style.display = 'flex';
     }
 
-    // Brief delay to allow loader overlay to render
     await new Promise(resolve => setTimeout(resolve, 100));
 
     try {
-      // Temporarily pause auto-rotate & backup original canvas/camera settings
       const originalAutoRotate = autoRotate;
       autoRotate = false;
 
@@ -564,15 +527,13 @@ function wireUI() {
       const originalAspect = camera.aspect;
       const originalRotationY = gltfScene ? gltfScene.rotation.y : 0;
 
-      // Reset model rotation to baseline for accurate directional angles
       if (gltfScene) gltfScene.rotation.y = 0;
 
-      // Lock renderer to A4 Landscape Ratio (297mm / 210mm ≈ 1.414)
       const exportWidth = 1920;
-      const exportHeight = 1357; // 1920 / (297 / 210)
+      const exportHeight = 1357; 
       renderer.setSize(exportWidth, exportHeight, false);
       camera.aspect = exportWidth / exportHeight;
-      camera.fov = 65; // Wide view matching screenshot angle
+      camera.fov = 65;
       camera.updateProjectionMatrix();
 
       const target = controls.target.clone();
@@ -581,7 +542,6 @@ function wireUI() {
       const radius = Math.sqrt(dx * dx + dz * dz) || 4.5;
       const camY = originalCamPos.y;
 
-      // 1. Four Directional Walls (South, East, West, North)
       const mainWallViews = [
         { name: "South View", angle: 0 },
         { name: "East View", angle: Math.PI / 2 },
@@ -589,7 +549,6 @@ function wireUI() {
         { name: "North View", angle: Math.PI }
       ];
 
-      // 2. Four Corners
       const cornerViews = [
         { name: "Corner 1 (South-East)", angle: Math.PI / 4 },
         { name: "Corner 2 (North-East)", angle: (3 * Math.PI) / 4 },
@@ -613,44 +572,35 @@ function wireUI() {
         return renderer.domElement.toDataURL("image/jpeg", 0.95);
       };
 
-      // Step 1: Capture Main Side Walls
       for (const view of mainWallViews) {
         camera.up.set(0, 1, 0);
         const x = target.x + radius * Math.sin(view.angle);
         const z = target.z + radius * Math.cos(view.angle);
-
         camera.position.set(x, camY, z);
         camera.lookAt(target);
         controls.target.copy(target);
         controls.update();
-
         capturedImages.push(captureSnapshot());
       }
 
-      // Step 2: Capture Four Corners
       for (const view of cornerViews) {
         camera.up.set(0, 1, 0);
         const x = target.x + radius * Math.sin(view.angle);
         const z = target.z + radius * Math.cos(view.angle);
-
         camera.position.set(x, camY, z);
         camera.lookAt(target);
         controls.target.copy(target);
         controls.update();
-
         capturedImages.push(captureSnapshot());
       }
 
-      // Step 3: Capture Top View
       camera.position.set(target.x, target.y + radius * 1.5, target.z + 0.001);
       camera.up.set(0, 0, -1);
       camera.lookAt(target);
       controls.target.copy(target);
       controls.update();
-
       capturedImages.push(captureSnapshot());
 
-      // Restore original renderer size and camera projection state
       renderer.setSize(window.innerWidth, window.innerHeight);
       camera.aspect = originalAspect;
       camera.fov = originalFov;
@@ -662,25 +612,16 @@ function wireUI() {
       controls.update();
       autoRotate = originalAutoRotate;
 
-      // Compile images into A4 Landscape PDF
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4'
-      });
-
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
       capturedImages.forEach((imgData, index) => {
-        if (index > 0) {
-          pdf.addPage();
-        }
+        if (index > 0) pdf.addPage();
         pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
       });
 
-      // Android WebView Compatible Export
       const pdfBase64 = pdf.output('datauristring');
       const link = document.createElement('a');
       link.href = pdfBase64;
@@ -700,10 +641,8 @@ function wireUI() {
     }
   });
 
-  // Download Video Button Handler
   document.getElementById("downloadVideoBtn").addEventListener("click", startVideoRecording);
 
-  // Rotation toggle & speed
   document.getElementById('autoRotateToggle').addEventListener('change', (e) => {
     autoRotate = e.target.checked;
   });
@@ -711,19 +650,14 @@ function wireUI() {
     rotationSpeed = parseFloat(e.target.value) || 0.0;
   });
   
-  // Go to Top button
   document.getElementById('goToTopBtn').addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   
-  // Show/hide Go to Top button based on scroll position
   window.addEventListener('scroll', () => {
     const goToTopBtn = document.getElementById('goToTopBtn');
-    if (window.scrollY > 300) {
-      goToTopBtn.classList.add('show');
-    } else {
-      goToTopBtn.classList.remove('show');
-    }
+    if (window.scrollY > 300) goToTopBtn.classList.add('show');
+    else goToTopBtn.classList.remove('show');
   });
 }
 
@@ -782,18 +716,15 @@ async function startVideoRecording() {
     const progress = Math.min(elapsed / durationMs, 1);
 
     if (progress < 0.3) {
-      // Phase 1: Move along X axis (0 to X offset)
       const p1 = progress / 0.3;
       camera.position.x = target.x + (radius * p1);
       camera.position.z = target.z + radius;
       camera.position.y = target.y + 0.5;
     } else if (progress < 0.5) {
-      // Phase 2: Shift along Y axis
       const p2 = (progress - 0.3) / 0.2;
       camera.position.x = target.x + radius;
       camera.position.y = target.y + 0.5 + (p2 * 1.5);
     } else {
-      // Phase 3: Wall-to-wall rotation around target
       const p3 = (progress - 0.5) / 0.5;
       const angle = p3 * Math.PI * 2;
       camera.position.x = target.x + radius * Math.sin(angle);
@@ -826,7 +757,6 @@ async function startVideoRecording() {
 function createFooterButtons() {
   const footer = document.getElementById('designFooter');
   footer.innerHTML = "";
-
   let activeBtn = null;
 
   for (let i = 0; i < modelPaths.length; i++) {
@@ -850,9 +780,7 @@ function createFooterButtons() {
         alert("No GLB set for this design slot.");
         return;
       }
-
       loadGLBByIndex(i);
-
       if (activeBtn) activeBtn.classList.remove('active');
       box.classList.add('active');
       activeBtn = box;
@@ -877,7 +805,6 @@ function createFooterButtons() {
   });
 }
 
-/* ========== Functions to disable/enable design buttons during loading ========== */
 function disableDesignButtons() {
   for (let i = 1; i <= modelPaths.length; i++) {
     const box = document.getElementById(`designBox${i}`);

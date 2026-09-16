@@ -1,25 +1,178 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bathroom 3D Viewer</title>
-  <style>
-    body { margin: 0; padding: 0; overflow: hidden; background-color: #111; }
-    #canvas-container { width: 100vw; height: 100vh; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Bathroom Layout - Custom Tile Uploader</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0c10;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .ui-container {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 10;
+            background: rgba(15, 17, 23, 0.75);
+            padding: 8px 16px;
+            border-radius: 40px;
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .ui-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+        }
+        .ui-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        .ui-btn:active {
+            transform: translateY(1px);
+        }
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+        /* Left Corner Tile Uploader Panel */
+        .upload-panel {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            width: 300px;
+            background: rgba(15, 17, 23, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 20px;
+            z-index: 20;
+            color: #ffffff;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        .upload-panel h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            letter-spacing: 0.3px;
+            color: #f0f2f5;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        .upload-group {
+            margin-bottom: 14px;
+        }
+        .upload-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: #b0b8c1;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .upload-group input[type="file"] {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px dashed rgba(255, 255, 255, 0.25);
+            padding: 8px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-group input[type="file"]:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        #generate-btn {
+            width: 100%;
+            margin-top: 6px;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        #generate-btn:hover {
+            background: #2563eb;
+        }
+        #generate-btn:active {
+            transform: scale(0.98);
+        }
+    </style>
 </head>
 <body>
-  <div id="canvas-container"></div>
-  <script type="module" src="test.js"></script>
+
+    <!-- Left Corner Tile Uploader Panel -->
+    <div class="upload-panel">
+        <h3>Tile Customizer</h3>
+        <div class="upload-group">
+            <label for="dark-tile-input">Dark Tile (Bottom 3ft)</label>
+            <input type="file" id="dark-tile-input" accept="image/*">
+        </div>
+        <div class="upload-group">
+            <label for="highlight-tile-input">Highlight Tile (1ft Line)</label>
+            <input type="file" id="highlight-tile-input" accept="image/*">
+        </div>
+        <div class="upload-group">
+            <label for="light-tile-input">Light Tile (Remaining Height)</label>
+            <input type="file" id="light-tile-input" accept="image/*">
+        </div>
+        <button id="generate-btn">Generate</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-container">
+        <button class="ui-btn" id="reset-view-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset View
+        </button>
+        <button class="ui-btn" id="toggle-light-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1-12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            Toggle Light
+        </button>
+    </div>
+
+    <!-- Three.js, OrbitControls and Reflector CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+
+    <!-- Main Logic Script -->
+    <script src="test.js"></script>
 </body>
 </html>
