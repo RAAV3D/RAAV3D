@@ -245,7 +245,7 @@
     }
     
     /* Action Buttons */
-    #generateBtn, #fullscreenBtn, #downloadBtn {
+    #generateBtn, #fullscreenBtn, #downloadPdfBtn, #downloadBtn {
       padding: 12px 24px;
       border-radius: 25px;
       border: none;
@@ -267,6 +267,13 @@
     }
     #fullscreenBtn:hover { 
       box-shadow: 0 6px 20px rgba(255, 152, 0, 0.5); 
+      transform: translateY(-2px); 
+    }
+    #downloadPdfBtn { 
+      background: linear-gradient(135deg, #3f51b5, #303f9f); 
+    }
+    #downloadPdfBtn:hover { 
+      box-shadow: 0 6px 20px rgba(63, 81, 181, 0.5); 
       transform: translateY(-2px); 
     }
     #downloadBtn { 
@@ -495,7 +502,7 @@
       .design-section { margin-bottom: 20px; padding: 10px; }
       #previewContainer { padding: 10px; }
       h1 { font-size: 1.8rem; }
-      #generateBtn, #fullscreenBtn, #downloadBtn { padding: 12px 24px; font-size: 0.95rem; }
+      #generateBtn, #fullscreenBtn, #downloadPdfBtn, #downloadBtn { padding: 12px 24px; font-size: 0.95rem; }
       #goToTopBtn { width: 45px; height: 45px; bottom: 80px; right: 15px; }
     }
   </style>
@@ -558,6 +565,7 @@
   <div>
     <button id="generateBtn">GENERATE PREVIEW</button>
     <button id="fullscreenBtn">Full Screen</button>
+    <button id="downloadPdfBtn">Download PDF</button>
     <button id="downloadBtn">Download Video</button>
   </div>
   
