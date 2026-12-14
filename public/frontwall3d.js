@@ -3,26 +3,12 @@ let currentTileCategory = null;
 
 /* ========== Put your GLB filenames/URLs here (23 entries) ========== */
 const modelPaths = [
-  "models/frontwall3d.glb", "/models/bathroom(18x12)2.glb", "/models/bathroom(18x12)3.glb",
-  "/models/bathroom(18x12)4.glb", "/models/bathroom(18x12)5.glb", "/models/bathroom(18x12)6.glb",
-  "/models/bathroom(18x12)7.glb", "/models/bathroom(18x12)8.glb", "/models/bathroom(18x12)9.glb",
-  "/models/bathroom(18x12)10.glb", "/models/bathroom(18x12)11.glb", "/models/bathroom(18x12)12.glb",
-  "models/bathroom(18x12)13.glb", "/models/bathroom(18x12)14.glb", "/models/bathroom(18x12)15.glb",
-  "models/bathroom(18x12)16.glb", "/models/bathroom(18x12)17.glb", "/models/bathroom(18x12)18.glb",
-  "models/bathroom(18x12)19.glb", "/models/bathroom(18x12)20.glb", "/models/bathroom(18x12)21.glb",
-  "models/bathroom(18x12)22.glb", "/models/bathroom(18x12)23.glb", ""
+  "models/frontwall3d.glb", 
 ];
 
 /* ========== Put your design image filenames/URLs here (23 entries) ========== */
 const designImages = [
-  "/images/bathroom3d(18x12)1.png", "/images/bathroom3d(18x12)2.png", "/images/bathroom3d(18x12)3.png",
-  "/images/bathroom3d(18x12)4.png", "/images/bathroom3d(18x12)5.png", "/images/bathroom3d(18x12)6.png",
-  "/images/bathroom3d(18x12)7.png", "/images/bathroom3d(18x12)8.png", "/images/bathroom3d(18x12)9.png",
-  "/images/bathroom3d(18x12)10.png", "/images/bathroom3d(18x12)11.png", "/images/bathroom3d(18x12)12.png",
-  "/images/bathroom3d(18x12)13.png", "/images/bathroom3d(18x12)14.png", "/images/bathroom3d(18x12)15.png",
-  "/images/bathroom3d(18x12)16.png", "/images/bathroom3d(18x12)17.png", "/images/bathroom3d(18x12)18.png",
-  "/images/bathroom3d(18x12)10.png", "/images/bathroom3d(18x12)9.png", "/images/bathroom3d(18x12)18.png",
-  "/images/bathroom3d(18x12)18.png", "/images/bathroom3d(18x12)11.png", ""
+  "/images/bathroom3d(18x12)1.png",
 ];
 
 /* ========== Mesh name groups ========== */
