@@ -3,7 +3,7 @@ let currentTileCategory = null;
 
 /* ========== Put your GLB filenames/URLs here ========== */
 const modelPaths = [
-  "/models/kitchen(2x4)01.glb", "/models/kitchen(18x12)4.glb", "/models/kitchen(2x4)3.glb",
+  "/public/models/kitchen(2x4)01.glb", "/public/models/kitchen(18x12)4.glb", "/public/models/kitchen(2x4)3.glb",
 ];
 
 /* ========== Put your design image filenames/URLs here ========== */

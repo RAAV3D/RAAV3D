@@ -4,9 +4,9 @@
 
 /* ========== Global Variables ========== */
 const modelPaths = [
-  "/models/parking1.glb", "/models/parking2.glb", "/models/parking3.glb",
-  "/models/parking6.glb", "/models/parking5.glb", "/models/parking7.glb",
-  "/models/parking4.glb", "/models/.glb", "/models/.glb",
+  "models/parking1.glb", "models/parking2.glb", "models/parking3.glb",
+  "models/parking6.glb", "models/parking5.glb", "models/parking7.glb",
+  "models/parking4.glb", "/models/.glb", "/models/.glb",
   "/models/.glb", "/models/.glb", "/models/.glb",
   "/models/.glb", "/models/.glb", "/models/.glb",
   "/models/.glb", "/models/.glb", ""
@@ -45,6 +45,88 @@ let isLoading = false;
 
 /* Video recording flag */
 let isRecording = false;
+
+/* ========== Full-Screen Design Loading Lock ========== */
+function getOrCreateDesignLoader() {
+  let overlay = document.getElementById('designLoadingOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'designLoadingOverlay';
+    overlay.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'width:100vw',
+      'height:100vh',
+      'background:rgba(10,12,18,0.82)',
+      'backdrop-filter:blur(4px)',
+      'color:#ffffff',
+      'display:none',
+      'flex-direction:column',
+      'align-items:center',
+      'justify-content:center',
+      'gap:14px',
+      'z-index:2147483647',
+      'pointer-events:all',
+      'user-select:none',
+      'font-family:inherit',
+      'font-size:1.1rem',
+      'font-weight:600',
+      'letter-spacing:0.4px'
+    ].join(';');
+
+    const spinner = document.createElement('div');
+    spinner.style.cssText = [
+      'width:40px',
+      'height:40px',
+      'border:4px solid rgba(255,255,255,0.22)',
+      'border-top-color:#ffffff',
+      'border-radius:50%',
+      'animation:designSpin 0.85s linear infinite'
+    ].join(';');
+
+    if (!document.getElementById('designLoaderKeyframes')) {
+      const style = document.createElement('style');
+      style.id = 'designLoaderKeyframes';
+      style.textContent = '@keyframes designSpin{to{transform:rotate(360deg)}}';
+      document.head.appendChild(style);
+    }
+
+    const text = document.createElement('div');
+    text.id = 'designLoadingText';
+    text.textContent = 'Your design is loading...';
+
+    overlay.appendChild(spinner);
+    overlay.appendChild(text);
+    document.body.appendChild(overlay);
+  }
+  return overlay;
+}
+
+function showDesignLoader(message = 'Your design is loading...') {
+  const overlay = getOrCreateDesignLoader();
+  const textEl = overlay.querySelector('#designLoadingText');
+  if (textEl) textEl.textContent = message;
+  overlay.style.display = 'flex';
+  if (controls) controls.enabled = false;
+}
+
+function hideDesignLoader() {
+  const overlay = document.getElementById('designLoadingOverlay');
+  if (overlay) overlay.style.display = 'none';
+  if (controls) controls.enabled = true;
+}
+
+function refreshFullScreenViewport() {
+  if (!renderer || !camera) return;
+  if (document.fullscreenElement) {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+  } else {
+    renderer.setSize(window.innerWidth, Math.floor(window.innerHeight * 0.72));
+    camera.aspect = window.innerWidth / (window.innerHeight * 0.72);
+  }
+  camera.updateProjectionMatrix();
+}
 
 /* ========== Initialize Three.js ========== */
 function initThree() {
@@ -113,6 +195,7 @@ function loadGLBByIndex(idx) {
 
   isLoading = true;
   disableDesignButtons();
+  showDesignLoader('Your design is loading...');
 
   if (gltfScene) {
     scene.remove(gltfScene);
@@ -163,13 +246,16 @@ function loadGLBByIndex(idx) {
       modelLoadedFlag = true;
       currentDesignIndex = idx;
 
+      refreshFullScreenViewport();
       renderer.domElement.style.display = 'block';
       document.getElementById('designFooter').style.display = 'flex';
       document.getElementById('designFooter').setAttribute('aria-hidden', 'false');
+      renderer.render(scene, camera);
       console.log("Loaded design", idx+1, "from", path);
 
       isLoading = false;
       enableDesignButtons();
+      hideDesignLoader();
     },
     (xhr) => {
       if (xhr && xhr.loaded && xhr.total) {
@@ -182,6 +268,7 @@ function loadGLBByIndex(idx) {
       alert("Error loading model: " + path);
       isLoading = false;
       enableDesignButtons();
+      hideDesignLoader();
     }
   );
 }
@@ -555,6 +642,7 @@ function enableDesignButtons() {
 
 /* ========== Startup ========== */
 (function startup() {
+  getOrCreateDesignLoader();
   initThree();
   setupUploadHandlers();
   wireUI();

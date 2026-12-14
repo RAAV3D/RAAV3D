@@ -105,16 +105,68 @@
       transform: translateX(-5px);
     }
 
+    /* Premium Select Size UI */
     .mode-selector {
       margin: 20px 0;
       text-align: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 8px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffffff 0%, #f5f2ff 100%);
+      border: 1.5px solid rgba(106, 13, 173, 0.22);
+      box-shadow: 0 8px 22px rgba(106, 13, 173, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: all 0.3s ease;
+    }
+    .mode-selector:hover {
+      border-color: #7c3aed;
+      box-shadow: 0 10px 26px rgba(124, 58, 237, 0.2);
+    }
+    .mode-selector label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      background: linear-gradient(135deg, #5b21b6, #7e22ce);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      user-select: none;
     }
     .mode-selector select {
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      font-size: 1rem;
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #6d28d9;
+      background-image:
+        linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat, no-repeat;
+      background-position: center, right 13px center;
+      background-size: 100% 100%, 14px 14px;
+      color: #ffffff;
+      padding: 9px 36px 9px 16px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
       cursor: pointer;
+      box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35);
+      transition: all 0.25s ease;
+      outline: none;
+    }
+    .mode-selector select:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(109, 40, 217, 0.48);
+    }
+    .mode-selector select:focus {
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.35), 0 6px 18px rgba(109, 40, 217, 0.45);
+    }
+    .mode-selector select option {
+      background: #1e1633;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 8px;
     }
 
     /* Upload Container - Both Containers */
@@ -303,9 +355,8 @@
       color: #333;
     }
 
-    /* Error Display */
-    #error { color: red; text-align: center; display: none; margin: 10px; }
-    
+  /* Error Display */
+    #error { color: red; text-align: center; display: none; margin: 10px; }    
     /* Preview Container Styles */
     #previewContainer {
       display: none;
@@ -516,8 +567,8 @@
   <div class="mode-selector">
     <label for="modeSelect">Select Size:</label>
     <select id="modeSelect">
+      <option value="2x4" selected>2x4</option>
       <option value="2x2">2x2</option>
-      <option value="2x4">2x4</option>
     </select>
   </div>
   
@@ -610,7 +661,7 @@
   <!-- Dynamically load JS based on mode -->
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const mode = urlParams.get('mode') || '2x2';
+    const mode = urlParams.get('mode') || '2x4';
     document.getElementById('modeSelect').value = mode;
 
     const script = document.createElement('script');

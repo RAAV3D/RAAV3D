@@ -1,403 +1,823 @@
-// Create scene, camera, and renderer
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0f0f0);
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.outputEncoding = THREE.sRGBEncoding;
-document.body.appendChild(renderer.domElement);
+/* ========== Global Variables ========== */
+let currentTileCategory = null;
 
-// Add lights
-const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
-scene.add(ambientLight);
-const directionalLight = new THREE.DirectionalLight(0xffffff, 0.4);
-directionalLight.position.set(1, 1, 1);
-scene.add(directionalLight);
-const pointLight = new THREE.PointLight(0xffffff, 0.3);
-pointLight.position.set(0, 0, 2);
-scene.add(pointLight);
-const hemisphereLight = new THREE.HemisphereLight(0x87CEEB, 0x8B4513, 0.15);
-scene.add(hemisphereLight);
-
-// Environment map for reflections
-let envTexture;
-try {
-    envTexture = new THREE.CubeTextureLoader().load([
-        'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/px.jpg',
-        'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/nx.jpg',
-        'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/py.jpg',
-        'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/ny.jpg',
-        'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/pz.jpg',
-        'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/nz.jpg'
-    ]);
-    scene.environment = envTexture;
-} catch (e) {
-    console.log('Env map failed to load, using null');
-    scene.environment = null;
-}
-
-// Texture loader
-const textureLoader = new THREE.TextureLoader();
-
-// Load the GLB model
-const loader = new THREE.GLTFLoader();
-let gltfScene;
-let modelLoaded = false;
-let uploadedTextureL = null;
-let boundingBox;
-
-loader.load(
-    '/models/frontwall3d.glb',
-    function (gltf) {
-        gltfScene = gltf.scene;
-        gltfScene.position.set(-1, -2, 3.5);
-        gltfScene.scale.set(1, 1, 1);
-        console.log('Model loaded successfully (not added to scene yet).');
-        modelLoaded = true;
-        
-        boundingBox = new THREE.Box3().setFromObject(gltfScene);
-        console.log('Bounding box:', boundingBox);
-        
-        gltfScene.traverse((child) => {
-            if (child.isMesh) {
-                console.log('Found mesh:', child.name);
-                const meshNames = ['D001', 'D002', 'D003', 'D004', 'D005', 'D006', 'D007', 'D008',
-                                   'D009', 'D010', 'D011', 'D012', 'D013', 'D014', 'D015', 'D016',
-                                   'D017', 'D018', 'D019', 'D020', 'D021', 'D022', 'D023', 'D024',
-                                   'D025', 'D026', 'D027', 'D028', 'D029', 'D030', 'D031', 'D032',
-                                   'D033', 'D034', 'D035', 'D036', 'D037', 'D038', 'D039', 'D040',
-                                   'D041', 'D042', 'D043', 'D044', 'D045', 'D046', 'D047', 'D048',
-                                   'D049', 'D050', 'D051', 'D052', 'D053', 'D054', 'D055', 'D056',
-                                   'D057', 'D058', 'D059', 'D060', 'D061', 'D062', 'D063', 'D064',
-                                   'D065', 'D066', 'D067', 'D068', 'D069', 'D070', 'D071', 'D072',
-                                   'D073', 'D074', 'D075', 'D076', 'D077', 'D078', 'D079', 'D080',
-                                   'D081', 'D082', 'D083', 'D084', 'D085', 'D086', 'D087', 'D088',
-                                   'D089', 'D090', 'D091', 'D092', 'D093', 'D094', 'D095', 'D096',
-                                   'L001', 'L002', 'L003', 'L004', 'L005', 'L006', 'L007', 'L008',
-                                   'L009', 'L010', 'L011', 'L012', 'L013', 'L014', 'L015', 'L016',
-                                   'L017', 'L018', 'L019', 'L020', 'L021', 'L022', 'L023', 'L024',
-                                   'L025', 'L026', 'L027', 'L028', 'L029', 'L030', 'L031', 'L032',
-                                   'L033', 'L034', 'L035', 'L036', 'L037', 'L038', 'L039', 'L040',
-                                   'L041', 'L042', 'L043', 'L044', 'L045', 'L046', 'L047', 'L048',
-                                   'L049', 'L050', 'L051', 'L052', 'L053', 'L054', 'L055', 'L056',
-                                   'L057', 'L058', 'L059', 'L060', 'L061', 'L062', 'L063', 'L064',
-                                   'L065', 'L066', 'L067', 'L068', 'L069', 'L070', 'L071', 'L072',
-                                   'L073', 'L074', 'L075', 'L076', 'L077', 'L078', 'L079', 'L080',
-                                   'L081', 'L082', 'L083', 'L084', 'L085', 'L086', 'L087', 'L088',
-                                   'L089', 'L090', 'L091', 'L092', 'L093', 'L094', 'L095', 'L096'];
-                
-                if (meshNames.includes(child.name)) {
-                    console.log('Preparing mesh for texturing:', child.name);
-                    child.material = child.material.clone();
-                    child.material.isCloned = true;
-                    if (child.material.type !== 'MeshStandardMaterial') {
-                        child.material = new THREE.MeshStandardMaterial({ color: 0xffffff });
-                    }
-                    child.material.envMap = envTexture || null;
-                    child.material.roughness = 0.1;
-                    child.material.metalness = 0.0;
-                    child.material.emissive.set(0x000000);
-                    console.log('Updated material for glass-like reflections on:', child.name);
-                } else {
-                    child.material = child.material.clone();
-                    if (child.material.type === 'MeshStandardMaterial') {
-                        child.material.envMap = envTexture || null;
-                        child.material.roughness = 0.1;
-                        child.material.metalness = 0.0;
-                        child.material.emissive.set(0x000000);
-                        child.material.color.set(0xffffff);
-                    } else {
-                        child.material = new THREE.MeshStandardMaterial({ color: 0xffffff, envMap: envTexture || null, roughness: 0.1, metalness: 0.0 });
-                    }
-                    console.log('Updated wall material for glass-like reflections on:', child.name);
-                }
-                child.material.needsUpdate = true;
-                
-                if (child.name === "Cub" || child.name === "wall" || child.name === "Cube") {
-                    child.material.color.set(0x000000);
-                }
-            }
-        });
-    },
-    function (xhr) {
-        console.log((xhr.loaded / xhr.total * 100) + '% loaded');
-    },
-    function (error) {
-        console.error('Error loading GLB:', error);
-    }
-);
-
-// Store uploaded image sources
-let uploadedImages = {};
-
-// File upload handler with drag/drop
-function handleFileUpload(input, preview, error, clearBtn, container, dragText) {
-    input.addEventListener('change', (e) => {
-        processFile(e.target.files[0], preview, error, clearBtn, container, dragText);
-    });
-
-    container.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        container.style.borderColor = '#8a2be2';
-    });
-    
-    container.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        if (!container.classList.contains('has-image')) container.style.borderColor = '#ddd';
-    });
-    
-    container.addEventListener('drop', (e) => {
-        e.preventDefault();
-        container.style.borderColor = '#ddd';
-        const file = e.dataTransfer.files[0];
-        if (file) {
-            input.files = e.dataTransfer.files;
-            processFile(file, preview, error, clearBtn, container, dragText);
-        }
-    });
-
-    clearBtn.addEventListener('click', () => {
-        input.value = '';
-        preview.src = '';
-        preview.style.display = 'none';
-        dragText.style.display = 'block';
-        error.style.display = 'none';
-        container.classList.remove('has-image');
-        clearBtn.style.display = 'none';
-        
-        const category = container.dataset.category;
-        delete uploadedImages[category];
-        if (category === 'L') uploadedTextureL = null;
-    });
-}
-
-function processFile(file, preview, error, clearBtn, container, dragText) {
-    if (file) {
-        if (file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                preview.src = e.target.result;
-                preview.style.display = 'block';
-                dragText.style.display = 'none';
-                error.style.display = 'none';
-                container.classList.add('has-image');
-                clearBtn.style.display = 'inline-block';
-                
-                const category = container.dataset.category;
-                uploadedImages[category] = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        } else {
-            error.textContent = 'Invalid image (must be JPG/PNG, <=5MB).';
-            error.style.display = 'block';
-            preview.style.display = 'none';
-            dragText.style.display = 'block';
-            container.classList.remove('has-image');
-            clearBtn.style.display = 'none';
-        }
-    }
-}
-
-// Attach handlers to sections
-const sections = [
-    { input: document.getElementById('fileInputL'), preview: document.getElementById('previewL'), error: document.getElementById('errorL'), clear: document.getElementById('clearL'), container: document.querySelector('[data-category="L"]'), dragText: document.querySelector('[data-category="L"] .drag-text') }
+/* ========== Put your GLB filenames/URLs here (23 entries) ========== */
+const modelPaths = [
+  "models/frontwall3d.glb", "/models/bathroom(18x12)2.glb", "/models/bathroom(18x12)3.glb",
+  "/models/bathroom(18x12)4.glb", "/models/bathroom(18x12)5.glb", "/models/bathroom(18x12)6.glb",
+  "/models/bathroom(18x12)7.glb", "/models/bathroom(18x12)8.glb", "/models/bathroom(18x12)9.glb",
+  "/models/bathroom(18x12)10.glb", "/models/bathroom(18x12)11.glb", "/models/bathroom(18x12)12.glb",
+  "models/bathroom(18x12)13.glb", "/models/bathroom(18x12)14.glb", "/models/bathroom(18x12)15.glb",
+  "models/bathroom(18x12)16.glb", "/models/bathroom(18x12)17.glb", "/models/bathroom(18x12)18.glb",
+  "models/bathroom(18x12)19.glb", "/models/bathroom(18x12)20.glb", "/models/bathroom(18x12)21.glb",
+  "models/bathroom(18x12)22.glb", "/models/bathroom(18x12)23.glb", ""
 ];
 
-sections.forEach(({ input, preview, error, clear, container, dragText }) => {
-    handleFileUpload(input, preview, error, clear, container, dragText);
-});
+/* ========== Put your design image filenames/URLs here (23 entries) ========== */
+const designImages = [
+  "/images/bathroom3d(18x12)1.png", "/images/bathroom3d(18x12)2.png", "/images/bathroom3d(18x12)3.png",
+  "/images/bathroom3d(18x12)4.png", "/images/bathroom3d(18x12)5.png", "/images/bathroom3d(18x12)6.png",
+  "/images/bathroom3d(18x12)7.png", "/images/bathroom3d(18x12)8.png", "/images/bathroom3d(18x12)9.png",
+  "/images/bathroom3d(18x12)10.png", "/images/bathroom3d(18x12)11.png", "/images/bathroom3d(18x12)12.png",
+  "/images/bathroom3d(18x12)13.png", "/images/bathroom3d(18x12)14.png", "/images/bathroom3d(18x12)15.png",
+  "/images/bathroom3d(18x12)16.png", "/images/bathroom3d(18x12)17.png", "/images/bathroom3d(18x12)18.png",
+  "/images/bathroom3d(18x12)10.png", "/images/bathroom3d(18x12)9.png", "/images/bathroom3d(18x12)18.png",
+  "/images/bathroom3d(18x12)18.png", "/images/bathroom3d(18x12)11.png", ""
+];
 
-// Handle file inputs for texture loading
-const fileInputL = document.getElementById('fileInputL');
-fileInputL.addEventListener('change', function(event) {
-    const file = event.target.files[0];
-    if (file) {
-        console.log('File selected for L:', file.name);
-        textureLoader.load(
-            URL.createObjectURL(file),
-            function(texture) {
-                uploadedTextureL = texture;
-                uploadedTextureL.rotation = Math.PI / 2;
-                uploadedTextureL.flipY = false;
-                uploadedTextureL.center.set(0.5, 0.5);
-                uploadedTextureL.wrapS = THREE.RepeatWrapping;
-                uploadedTextureL.wrapT = THREE.RepeatWrapping;
-                uploadedTextureL.repeat.set(1, 1);
-                console.log('Texture loaded for L, orientation corrected, and set to repeat');
-            },
-            undefined,
-            function(error) {
-                console.error('Error loading texture for L:', error);
-            }
-        );
-    }
-});
+/* ========== Mesh name groups ========== */
+const lMeshes = ['L001', 'L002', 'L003', 'L004', 'L005', 'L006', 'L007', 'L008',
+                 'L009', 'L010', 'L011', 'L012', 'L013', 'L014', 'L015', 'L016',
+                 'L017', 'L018', 'L019', 'L020', 'L021', 'L022', 'L023', 'L024',
+                 'L025', 'L026', 'L027', 'L028', 'L029', 'L030', 'L031', 'L032',
+                 'L033', 'L034', 'L035', 'L036', 'L037', 'L038', 'L039', 'L040',
+                 'L041', 'L042', 'L043', 'L044', 'L045', 'L046', 'L047', 'L048',
+                 'L049', 'L050', 'L051', 'L052', 'L053', 'L054', 'L055', 'L056',
+                 'L057', 'L058', 'L059', 'L060', 'L061', 'L062', 'L063', 'L064',
+                 'L065', 'L066', 'L067', 'L068', 'L069', 'L070', 'L071', 'L072',
+                 'L073', 'L074', 'L075', 'L076', 'L077', 'L078', 'L079', 'L080',
+                 'L081', 'L082', 'L083', 'L084', 'L085', 'L086', 'L087', 'L088',
+                 'L089', 'L090', 'L091', 'L092', 'L093', 'L094', 'L095', 'L096',
+                 'L097', 'L098', 'L099', 'L100', 'L101', 'L102', 'L103', 'L104',
+                 'L105', 'L106', 'L107', 'L108', 'L109', 'L110', 'L111', 'L112',
+                 'L113', 'L114', 'L115', 'L116', 'L117', 'L118', 'L119', 'L120',
+                 'L121', 'L122', 'L123', 'L124', 'L125', 'L126', 'L127', 'L128',
+                 'L129', 'L130', 'L131', 'L132', 'L133', 'L134', 'L135', 'L136',
+                 'L137', 'L138', 'L139', 'L140', 'L141', 'L142', 'L143', 'L144'];
+const dMeshes = ['D001', 'D002', 'D003', 'D004', 'D005', 'D006', 'D007', 'D008',
+                 'D009', 'D010', 'D011', 'D012', 'D013', 'D014', 'D015', 'D016',
+                 'D017', 'D018', 'D019', 'D020', 'D021', 'D022', 'D023', 'D024',
+                 'D025', 'D026', 'D027', 'D028', 'D029', 'D030', 'D031', 'D032',
+                 'D033', 'D034', 'D035', 'D036', 'D037', 'D038', 'D039', 'D040',
+                 'D041', 'D042', 'D043', 'D044', 'D045', 'D046', 'D047', 'D048',
+                 'D049', 'D050', 'D051', 'D052', 'D053', 'D054', 'D055', 'D056',
+                 'D057', 'D058', 'D059', 'D060', 'D061', 'D062', 'D063', 'D064',
+                 'D065', 'D066', 'D067', 'D068', 'D069', 'D070', 'D071', 'D072',
+                 'D073', 'D074', 'D075', 'D076', 'D077', 'D078', 'D079', 'D080',
+                 'D081', 'D082', 'D083', 'D084', 'D085', 'D086', 'D087', 'D088',
+                 'D089', 'D090', 'D091', 'D092', 'D093', 'D094', 'D095', 'D096',
+                 'D097', 'D098', 'D099', 'D100', 'D101', 'D102', 'D103', 'D104',
+                 'D105', 'D106', 'D107', 'D108', 'D109', 'D110', 'D111', 'D112',
+                 'D113', 'D114', 'D115', 'D116', 'D117', 'D118', 'D119', 'D120',
+                 'D121', 'D122', 'D123', 'D124', 'D125', 'D126', 'D127', 'D128',
+                 'D129', 'D130', 'D131', 'D132', 'D133', 'D134', 'D135', 'D136',
+                 'D137', 'D138', 'D139', 'D140', 'D141', 'D142', 'D143', 'D144'];
+const hlMeshes = ['HL001', 'HL002', 'HL003', 'HL004', 'HL005', 'HL006', 'HL007', 'HL008',
+                  'HL009', 'HL010', 'HL011', 'HL012', 'HL013', 'HL014', 'HL015', 'HL016',
+                  'HL017', 'HL018', 'HL019', 'HL020', 'HL021', 'HL022', 'HL023', 'HL024',
+                  'HL025', 'HL026', 'HL027', 'HL028', 'HL029', 'HL030', 'HL031', 'HL032',
+                  'HL033', 'HL034', 'HL035', 'HL036', 'HL037', 'HL038', 'HL039', 'HL040',
+                  'HL041', 'HL042', 'HL043', 'HL044', 'HL045', 'HL046', 'HL047', 'HL048',
+                  'HL049', 'HL050', 'HL051', 'HL052', 'HL053', 'HL054', 'HL055', 'HL056',
+                  'HL057', 'HL058', 'HL059', 'HL060', 'HL061', 'HL062', 'HL063', 'HL064',
+                  'HL065', 'HL066', 'HL067', 'HL068', 'HL069', 'HL070', 'HL071', 'HL072',
+                  'HL073', 'HL074', 'HL075', 'HL076', 'HL077', 'HL078', 'HL079', 'HL080',
+                  'HL081', 'HL082', 'HL083', 'HL084', 'HL085', 'HL086', 'HL087', 'HL088',
+                  'HL089', 'HL090', 'HL091', 'HL092', 'HL093', 'HL094', 'HL095', 'HL096',
+                  'HL097', 'HL098', 'HL099', 'HL100', 'HL101', 'HL102', 'HL103', 'HL104',
+                  'HL105', 'HL106', 'HL107', 'HL108', 'HL109', 'HL110', 'HL111', 'HL112',
+                  'HL113', 'HL114', 'HL115', 'HL116', 'HL117', 'HL118', 'HL119', 'HL120',
+                  'HL121', 'HL122', 'HL123', 'HL124', 'HL125', 'HL126', 'HL127', 'HL128'];
+const fMeshes = ['F001', 'F002', 'F003', 'F004', 'F005', 'F006', 'F007', 'F008',
+                 'F009', 'F010', 'F011', 'F012', 'F013', 'F014', 'F015', 'F016',
+                 'F017', 'F018', 'F019', 'F020', 'F021', 'F022', 'F023', 'F024',
+                 'F025', 'F026', 'F027', 'F028', 'F029', 'F030', 'F031', 'F032',
+                 'F033', 'F034', 'F035', 'F036', 'F037', 'F038', 'F039', 'F040',
+                 'F041', 'F042', 'F043', 'F044', 'F045', 'F046', 'F047', 'F048'];
 
-// Generate button
-const generateBtn = document.getElementById('generateBtn');
-generateBtn.addEventListener('click', function() {
-    if (modelLoaded) {
-        scene.add(gltfScene);
-        console.log('Model added to scene.');
-        
-        if (boundingBox) {
-            const center = new THREE.Vector3();
-            boundingBox.getCenter(center);
-            controls.target.copy(center);
-            const size = new THREE.Vector3();
-            boundingBox.getSize(size);
-            const maxDim = Math.max(size.x, size.y, size.z);
-            controls.minDistance = 0.5;
-            controls.maxDistance = maxDim * 0.5;
-        }
-        
-        console.log('Applying textures to meshes...');
-        let appliedCount = 0;
-        gltfScene.traverse((child) => {
-            if (child.isMesh) {
-                const lMeshes = ['L001', 'L002', 'L003', 'L004', 'L005', 'L006', 'L007', 'L008',
-                               'L009', 'L010', 'L011', 'L012', 'L013', 'L014', 'L015', 'L016',
-                               'L017', 'L018', 'L019', 'L020', 'L021', 'L022', 'L023', 'L024',
-                               'L025', 'L026', 'L027', 'L028', 'L029', 'L030', 'L031', 'L032',
-                               'L033', 'L034', 'L035', 'L036', 'L037', 'L038', 'L039', 'L040',
-                               'L041', 'L042', 'L043', 'L044', 'L045', 'L046', 'L047', 'L048',
-                               'L049', 'L050', 'L051', 'L052', 'L053', 'L054', 'L055', 'L056',
-                               'L057', 'L058', 'L059', 'L060', 'L061', 'L062', 'L063', 'L064',
-                               'L065', 'L066', 'L067', 'L068', 'L069', 'L070', 'L071', 'L072',
-                               'L073', 'L074', 'L075', 'L076', 'L077', 'L078', 'L079', 'L080',
-                               'L081', 'L082', 'L083', 'L084', 'L085', 'L086', 'L087', 'L088',
-                               'L089', 'L090', 'L091', 'L092', 'L093', 'L094', 'L095', 'L096'];
-                
-                if (lMeshes.includes(child.name) && uploadedTextureL) {
-                    child.material.map = uploadedTextureL;
-                    child.material.needsUpdate = true;
-                    appliedCount++;
-                    console.log('L texture applied to:', child.name);
-                }
-            }
-        });
-        
-        console.log('Textures applied to', appliedCount, 'meshes');
-        if (appliedCount === 0) {
-            alert('No matching meshes found or no textures uploaded. Check mesh names in console.');
-        } else {
-            const canvas = document.querySelector('canvas');
-            canvas.style.display = 'block';
-        }
-    } else {
-        alert('Please ensure the model is loaded.');
-    }
-});
+/* ========== State & Three.js vars ========== */
+let scene, camera, renderer, controls;
+let gltfScene = null;
+let boundingBox = null;
+let modelLoadedFlag = false;
+let currentDesignIndex = -1;
+const textureLoader = new THREE.TextureLoader();
+let uploadedTextureL = null, uploadedTextureD = null, uploadedTextureHL = null, uploadedTextureF = null;
 
-// Download video button
-const downloadBtn = document.getElementById('downloadBtn');
-let isRecording = false;
-let mediaRecorder;
-let recordedChunks = [];
+/* Dynamic Real-Time Mirror Setup (CubeCamera) */
+let cubeRenderTarget, cubeCamera, mirrorMaterial, mirrorMesh = null;
 
-downloadBtn.addEventListener('click', async () => {
-    if (!modelLoaded || !scene.children.includes(gltfScene)) {
-        alert('Please generate the 3D model first.');
-        return;
-    }
-    if (!window.MediaRecorder) {
-        alert('Video recording is not supported in this browser.');
-        return;
-    }
-    if (isRecording) {
-        alert('Recording is already in progress.');
-        return;
-    }
+/* Auto rotation & clock */
+let autoRotate = true;
+let rotationSpeed = 0.1;
+const clock = new THREE.Clock();
+let mirrorFrameCounter = 0;
 
-    downloadBtn.disabled = true;
-    downloadBtn.textContent = 'Recording...';
-    isRecording = true;
-    recordedChunks = [];
+/* Loading flag to prevent concurrent loads */
+let isLoading = false;
 
-    const canvas = renderer.domElement;
-    const stream = canvas.captureStream(30);
-    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+/* ========== Initialize Three.js ========== */
+function initThree() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf0f0f0);
 
-    mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-            recordedChunks.push(event.data);
-        }
-    };
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+  camera.position.set(1.5, 0.8, 7);
 
-    mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunks, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = '3d_model_video.webm';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = 'Download Video';
-        isRecording = false;
-        console.log('Video downloaded successfully.');
-    };
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
+  document.body.appendChild(renderer.domElement);
+  renderer.domElement.style.display = 'none';
 
-    mediaRecorder.start();
-    let startTime = Date.now();
-    const duration = 10000;
+  // Balanced Lighting Setup
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+  
+  const dir = new THREE.DirectionalLight(0xffffff, 0.7); 
+  dir.position.set(0, 5, 5); 
+  scene.add(dir);
 
-    const recordLoop = () => {
-        if (Date.now() - startTime < duration) {
-            if (gltfScene) {
-                gltfScene.rotation.y += 0.01;
-            }
-            renderer.render(scene, camera);
-            requestAnimationFrame(recordLoop);
-        } else {
-            mediaRecorder.stop();
-        }
-    };
-    recordLoop();
-});
+  const pt = new THREE.PointLight(0xffffff, 0.2); 
+  pt.position.set(0, 0, 1.5); 
+  scene.add(pt);
 
-// Handle full screen button
-const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.4); 
+  scene.add(hemi);
 
-fullscreenBtn.addEventListener('click', () => {
-    if (!modelLoaded || !scene.children.includes(gltfScene)) {
-        alert('Please generate the 3D model first.');
-        return;
-    }
-    const canvas = renderer.domElement;
-    if (canvas.requestFullscreen) {
-        canvas.requestFullscreen();
-    } else if (canvas.webkitRequestFullscreen) {
-        canvas.webkitRequestFullscreen();
-    } else if (canvas.msRequestFullscreen) {
-        canvas.msRequestFullscreen();
-    }
-});
+  cubeRenderTarget = new THREE.WebGLCubeRenderTarget(1024, {
+    generateMipmaps: false,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+  });
+  cubeCamera = new THREE.CubeCamera(0.01, 100, cubeRenderTarget);
+  scene.add(cubeCamera);
 
-// Position camera
-camera.position.z = 5;
+  mirrorMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    metalness: 1.0,
+    roughness: 0.0,
+    envMap: cubeRenderTarget.texture,
+    envMapIntensity: 1.0,
+  });
 
-// Orbit controls
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.05;
+  try {
+    const env = new THREE.CubeTextureLoader().load([
+      'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/px.jpg',
+      'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/nx.jpg',
+      'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/py.jpg',
+      'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/ny.jpg',
+      'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/pz.jpg',
+      'https://threejs.org/examples/textures/cube/SwedishRoyalCastle/nz.jpg'
+    ]);
+    scene.environment = env;
+  } catch (e) { console.warn("Env map load failed", e); scene.environment = null; }
 
-// Animation loop
-function animate() {
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+
+  (function animate() {
     requestAnimationFrame(animate);
-    controls.update();
-    if (gltfScene && scene.children.includes(gltfScene)) {
-        gltfScene.rotation.y += 0.005;
-    }
-    renderer.render(scene, camera);
-}
-animate();
 
-// Handle window resize
-window.addEventListener('resize', function() {
+    const delta = clock.getDelta();
+
+    if (autoRotate && gltfScene) {
+      gltfScene.rotation.y += rotationSpeed * delta;
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+
+    if (mirrorMesh && gltfScene) {
+      mirrorFrameCounter++;
+
+      if (mirrorFrameCounter >= 4) {
+        mirrorFrameCounter = 0;
+        mirrorMesh.updateMatrixWorld(true);
+        mirrorMesh.getWorldPosition(cubeCamera.position);
+
+        const normalVector = new THREE.Vector3(0, 0, 1)
+          .applyQuaternion(
+            mirrorMesh.getWorldQuaternion(new THREE.Quaternion())
+          );
+
+        cubeCamera.position.addScaledVector(normalVector, 0.02);
+
+        mirrorMesh.visible = false;
+        cubeCamera.update(renderer, scene);
+        mirrorMesh.visible = true;
+      }
+    }
+  })();
+
+  window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  });
+}
+
+/* ========== GLB Loader ========== */
+function loadGLBByIndex(idx) {
+  if (idx < 0 || idx >= modelPaths.length || isLoading) return;
+  const path = modelPaths[idx];
+  if (!path || path.trim() === "") {
+    alert("No GLB path set for this design slot.");
+    return;
+  }
+
+  isLoading = true;
+  disableDesignButtons();
+  
+  const screenLoader = document.getElementById('screenLoader');
+  if (screenLoader) screenLoader.style.display = 'flex';
+
+  if (gltfScene) {
+    scene.remove(gltfScene);
+    disposeObject(gltfScene);
+    gltfScene = null;
+    mirrorMesh = null;
+  }
+
+  const loader = new THREE.GLTFLoader();
+  loader.load(path,
+    (gltf) => {
+      gltfScene = gltf.scene || gltf.scenes[0];
+      gltfScene.position.set(3, -1, 4.5);
+      gltfScene.scale.set(1,1,1);
+
+      boundingBox = new THREE.Box3().setFromObject(gltfScene);
+      const center = new THREE.Vector3();
+      boundingBox.getCenter(center);
+      controls.target.copy(center);
+
+      camera.position.set(1.5, center.y + 0.18, 7);
+      controls.update();
+
+      const size = new THREE.Vector3();
+      boundingBox.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1.0;
+      controls.minDistance = Math.max(0.5, maxDim * 0.5);
+      controls.maxDistance = Math.max(maxDim * 0.9, 0.9);
+
+      gltfScene.traverse((child) => {
+        if (!child.isMesh) return;
+
+        const meshName = child.name || "";
+        const lowerName = meshName.toLowerCase();
+
+        if (lowerName === 'glass' || lowerName === 'cube.001' || lowerName.includes('glass') || lowerName.includes('mirror')) {
+          mirrorMesh = child;
+          child.material = mirrorMaterial;
+          return;
+        }
+
+        let mat = (child.material && child.material.clone) ? child.material.clone() : undefined;
+        if (!mat || mat.type !== "MeshStandardMaterial") mat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        
+        if (fMeshes.includes(meshName)) {
+          mat.roughness = 1.0;
+          mat.metalness = 0.0;
+          mat.envMap = null;
+        } else {
+          if (scene.environment) mat.envMap = scene.environment;
+          mat.roughness = 0.35;
+          mat.metalness = 0.0;
+        }
+        mat.emissive = new THREE.Color(0x000000);
+        child.material = mat;
+        child.material.needsUpdate = true;
+      });
+
+      applyUploadedTexturesToModel(gltfScene);
+
+      scene.add(gltfScene);
+      modelLoadedFlag = true;
+      currentDesignIndex = idx;
+
+      renderer.domElement.style.display = 'block';
+      document.getElementById('designFooter').style.display = 'flex';
+      document.getElementById('designFooter').setAttribute('aria-hidden', 'false');
+
+      isLoading = false;
+      enableDesignButtons();
+      
+      if (screenLoader) screenLoader.style.display = 'none';
+    },
+    undefined,
+    (err) => {
+      console.error("GLB load error", err);
+      alert("Error loading model: " + path);
+      isLoading = false;
+      enableDesignButtons();
+      if (screenLoader) screenLoader.style.display = 'none';
+    }
+  );
+}
+
+function applyUploadedTexturesToModel(root) {
+  root.traverse((child) => {
+    if (!child.isMesh) return;
+    const name = child.name || "";
+    if (lMeshes.includes(name) && uploadedTextureL) child.material.map = uploadedTextureL;
+    else if (dMeshes.includes(name) && uploadedTextureD) child.material.map = uploadedTextureD;
+    else if (hlMeshes.includes(name) && uploadedTextureHL) child.material.map = uploadedTextureHL;
+    else if (fMeshes.includes(name) && uploadedTextureF) child.material.map = uploadedTextureF;
+    child.material.needsUpdate = true;
+  });
+}
+
+function disposeObject(obj) {
+  obj.traverse((c) => {
+    if (c.isMesh) {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        if (Array.isArray(c.material)) {
+          c.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        } else {
+          if (c.material.map) c.material.map.dispose();
+          c.material.dispose();
+        }
+      }
+    }
+  });
+}
+
+/* ========== Upload / Drag-drop / Preview / Clear ========== */
+const itemsConfig = [
+  { inputId: "fileInputL", previewId: "previewL", clearId: "clearL", sectionId: "sectionL", errorId: "errorL", key: "L" }
+];
+
+function setupUploadHandlers() {
+  itemsConfig.forEach(item => {
+    const input = document.getElementById(item.inputId);
+    const preview = document.getElementById(item.previewId);
+    const clearBtn = document.getElementById(item.clearId);
+    const section = document.getElementById(item.sectionId);
+    const errorEl = document.getElementById(item.errorId);
+
+    input.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleFile(file, preview, section, clearBtn, errorEl, item.key);
+    });
+
+    section.addEventListener('dragover', (ev) => { ev.preventDefault(); section.style.borderColor = 'var(--accent)'; });
+    section.addEventListener('dragleave', (ev) => { ev.preventDefault(); if (!section.classList.contains('has-image')) section.style.borderColor = ''; });
+    section.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      section.style.borderColor = '';
+      const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+        handleFile(file, preview, section, clearBtn, errorEl, item.key);
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = "";
+      preview.src = "";
+      preview.style.display = 'none';
+      section.classList.remove('has-image');
+      clearBtn.style.display = 'none';
+      if (errorEl) errorEl.style.display = 'none';
+      
+      localStorage.removeItem(`saved_tile_${item.key}`);
+
+      if (item.key === 'L') { uploadedTextureL = null; }
+      else if (item.key === 'D') { uploadedTextureD = null; }
+      else if (item.key === 'HL') { uploadedTextureHL = null; }
+      else if (item.key === 'F') { uploadedTextureF = null; }
+      if (gltfScene) applyUploadedTexturesToModel(gltfScene);
+    });
+  });
+}
+
+function handleFile(file, preview, section, clearBtn, errorEl, key) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    if (errorEl) {
+      errorEl.textContent = "Invalid file type. Choose an image.";
+      errorEl.style.display = 'block';
+    }
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    if (errorEl) {
+      errorEl.textContent = "File too large (max 5MB).";
+      errorEl.style.display = 'block';
+    }
+    return;
+  }
+  if (errorEl) errorEl.style.display = 'none';
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = ev.target.result;
+    
+    try {
+      localStorage.setItem(`saved_tile_${key}`, dataUrl);
+    } catch(e) {
+      console.warn("localStorage quota exceeded.", e);
+    }
+
+    processAndApplyTexture(dataUrl, preview, section, clearBtn, key);
+  };
+  reader.readAsDataURL(file);
+}
+
+function processAndApplyTexture(dataUrl, preview, section, clearBtn, key) {
+  preview.src = dataUrl;
+  preview.style.display = 'block';
+  section.classList.add('has-image');
+  clearBtn.style.display = 'inline-block';
+
+  textureLoader.load(dataUrl, (tex) => {
+    // --- HD TEXTURE OPTIMIZATIONS APPLIED HERE ---
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); // Maximizes clarity at sharp oblique angles
+    
+    tex.rotation = -Math.PI / 2;
+    tex.flipY = false;
+    tex.center.set(0.5, 0.5);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1);
+
+    if (key === 'L') uploadedTextureL = tex;
+    else if (key === 'D') uploadedTextureD = tex;
+    else if (key === 'HL') uploadedTextureHL = tex;
+    else if (key === 'F') uploadedTextureF = tex;
+
+    if (gltfScene) applyUploadedTexturesToModel(gltfScene);
+  });
+}
+
+function loadSavedTexturesFromStorage() {
+  itemsConfig.forEach(item => {
+    const savedData = localStorage.getItem(`saved_tile_${item.key}`);
+    if (savedData) {
+      const preview = document.getElementById(item.previewId);
+      const clearBtn = document.getElementById(item.clearId);
+      const section = document.getElementById(item.sectionId);
+      processAndApplyTexture(savedData, preview, section, clearBtn, item.key);
+    }
+  });
+}
+
+/* ========== Wire UI Buttons ========== */
+function wireUI() {
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    renderer.domElement.style.display = 'block';
+    document.getElementById('designFooter').style.display = 'flex';
+    document.getElementById('designFooter').setAttribute('aria-hidden','false');
+    document.getElementById('goToTopBtn').classList.add('show');
+    
+    const idx = modelPaths.findIndex(p => p && p.trim() !== "");
+    if (idx >= 0) loadGLBByIndex(idx);
+    else alert("No GLB files provided in modelPaths.");
+  });
+
+  document.getElementById('fullscreenBtn').addEventListener('click', async () => {
+    const el = renderer.domElement;
+    if (!document.fullscreenElement) {
+      try {
+        await el.requestFullscreen();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      } catch (e) { console.warn("Fullscreen failed:", e); }
+    } else {
+      try {
+        await document.exitFullscreen();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      } catch (e) { console.warn("Exit fullscreen failed:", e); }
+    }
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", async () => {
+    if (!modelLoadedFlag) {
+      alert("Please generate a model first!");
+      return;
+    }
+
+    const defaultFileName = `Bathroom_Design_${currentDesignIndex + 1 || 1}`;
+    const userInput = prompt("Enter a name for your PDF file:", defaultFileName);
+    if (userInput === null) return;
+
+    let fileName = userInput.trim() || defaultFileName;
+    if (!fileName.toLowerCase().endsWith('.pdf')) fileName += '.pdf';
+
+    const screenLoader = document.getElementById('screenLoader');
+    if (screenLoader) {
+      screenLoader.querySelector('.loader-text').textContent = "Capturing Horizontal A4 Wall Screenshots & Generating PDF...";
+      screenLoader.style.display = 'flex';
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    try {
+      const originalAutoRotate = autoRotate;
+      autoRotate = false;
+
+      const originalCamPos = camera.position.clone();
+      const originalTarget = controls.target.clone();
+      const originalUp = camera.up.clone();
+      const originalFov = camera.fov;
+      const originalAspect = camera.aspect;
+      const originalRotationY = gltfScene ? gltfScene.rotation.y : 0;
+
+      if (gltfScene) gltfScene.rotation.y = 0;
+
+      const exportWidth = 1920;
+      const exportHeight = 1357; 
+      renderer.setSize(exportWidth, exportHeight, false);
+      camera.aspect = exportWidth / exportHeight;
+      camera.fov = 65;
+      camera.updateProjectionMatrix();
+
+      const target = controls.target.clone();
+      const dx = originalCamPos.x - target.x;
+      const dz = originalCamPos.z - target.z;
+      const radius = Math.sqrt(dx * dx + dz * dz) || 4.5;
+      const camY = originalCamPos.y;
+
+      const mainWallViews = [
+        { name: "South View", angle: 0 },
+        { name: "East View", angle: Math.PI / 2 },
+        { name: "West View", angle: (3 * Math.PI) / 2 },
+        { name: "North View", angle: Math.PI }
+      ];
+
+      const cornerViews = [
+        { name: "Corner 1 (South-East)", angle: Math.PI / 4 },
+        { name: "Corner 2 (North-East)", angle: (3 * Math.PI) / 4 },
+        { name: "Corner 3 (North-West)", angle: (5 * Math.PI) / 4 },
+        { name: "Corner 4 (South-West)", angle: (7 * Math.PI) / 4 }
+      ];
+
+      const capturedImages = [];
+
+      const captureSnapshot = () => {
+        if (mirrorMesh && gltfScene) {
+          mirrorMesh.updateMatrixWorld(true);
+          mirrorMesh.getWorldPosition(cubeCamera.position);
+          const normalVector = new THREE.Vector3(0, 0, 1).applyQuaternion(mirrorMesh.getWorldQuaternion(new THREE.Quaternion()));
+          cubeCamera.position.addScaledVector(normalVector, 0.02);
+          mirrorMesh.visible = false;
+          cubeCamera.update(renderer, scene);
+          mirrorMesh.visible = true;
+        }
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL("image/jpeg", 0.95);
+      };
+
+      for (const view of mainWallViews) {
+        camera.up.set(0, 1, 0);
+        const x = target.x + radius * Math.sin(view.angle);
+        const z = target.z + radius * Math.cos(view.angle);
+        camera.position.set(x, camY, z);
+        camera.lookAt(target);
+        controls.target.copy(target);
+        controls.update();
+        capturedImages.push(captureSnapshot());
+      }
+
+      for (const view of cornerViews) {
+        camera.up.set(0, 1, 0);
+        const x = target.x + radius * Math.sin(view.angle);
+        const z = target.z + radius * Math.cos(view.angle);
+        camera.position.set(x, camY, z);
+        camera.lookAt(target);
+        controls.target.copy(target);
+        controls.update();
+        capturedImages.push(captureSnapshot());
+      }
+
+      camera.position.set(target.x, target.y + radius * 1.5, target.z + 0.001);
+      camera.up.set(0, 0, -1);
+      camera.lookAt(target);
+      controls.target.copy(target);
+      controls.update();
+      capturedImages.push(captureSnapshot());
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = originalAspect;
+      camera.fov = originalFov;
+      camera.up.copy(originalUp);
+      camera.position.copy(originalCamPos);
+      controls.target.copy(originalTarget);
+      if (gltfScene) gltfScene.rotation.y = originalRotationY;
+      camera.updateProjectionMatrix();
+      controls.update();
+      autoRotate = originalAutoRotate;
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+
+      capturedImages.forEach((imgData, index) => {
+        if (index > 0) pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+      });
+
+      const pdfBase64 = pdf.output('datauristring');
+      const link = document.createElement('a');
+      link.href = pdfBase64;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+    } catch (e) {
+      console.error("PDF generation failed:", e);
+      alert("Failed to generate PDF: " + e.message);
+    } finally {
+      if (screenLoader) {
+        screenLoader.querySelector('.loader-text').textContent = "Loading 3D Scene... Please Wait";
+        screenLoader.style.display = 'none';
+      }
+    }
+  });
+
+  document.getElementById("downloadVideoBtn").addEventListener("click", startVideoRecording);
+
+  document.getElementById('autoRotateToggle').addEventListener('change', (e) => {
+    autoRotate = e.target.checked;
+  });
+  document.getElementById('rotationSpeed').addEventListener('input', (e) => {
+    rotationSpeed = parseFloat(e.target.value) || 0.0;
+  });
+  
+  document.getElementById('goToTopBtn').addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  
+  window.addEventListener('scroll', () => {
+    const goToTopBtn = document.getElementById('goToTopBtn');
+    if (window.scrollY > 300) goToTopBtn.classList.add('show');
+    else goToTopBtn.classList.remove('show');
+  });
+}
+
+/* ========== Video Recording Function ========== */
+async function startVideoRecording() {
+  if (!modelLoadedFlag) {
+    alert("Please generate a model first!");
+    return;
+  }
+
+  const screenLoader = document.getElementById('screenLoader');
+  if (screenLoader) {
+    screenLoader.querySelector('.loader-text').textContent = "Recording Wall-to-Wall Video Tour...";
+    screenLoader.style.display = 'flex';
+  }
+
+  const canvas = renderer.domElement;
+  const stream = canvas.captureStream(30);
+  const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+  const chunks = [];
+
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Bathroom_Tour_Design_${currentDesignIndex + 1 || 1}.webm`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    if (screenLoader) {
+      screenLoader.querySelector('.loader-text').textContent = "Loading 3D Scene... Please Wait";
+      screenLoader.style.display = 'none';
+    }
+  };
+
+  const originalAutoRotate = autoRotate;
+  autoRotate = false;
+  const originalCamPos = camera.position.clone();
+  const target = controls.target.clone();
+
+  mediaRecorder.start();
+
+  const durationMs = 8000;
+  const startTime = performance.now();
+  const radius = Math.sqrt(Math.pow(originalCamPos.x - target.x, 2) + Math.pow(originalCamPos.z - target.z, 2)) || 5;
+
+  function animateTour(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / durationMs, 1);
+
+    if (progress < 0.3) {
+      const p1 = progress / 0.3;
+      camera.position.x = target.x + (radius * p1);
+      camera.position.z = target.z + radius;
+      camera.position.y = target.y + 0.5;
+    } else if (progress < 0.5) {
+      const p2 = (progress - 0.3) / 0.2;
+      camera.position.x = target.x + radius;
+      camera.position.y = target.y + 0.5 + (p2 * 1.5);
+    } else {
+      const p3 = (progress - 0.5) / 0.5;
+      const angle = p3 * Math.PI * 2;
+      camera.position.x = target.x + radius * Math.sin(angle);
+      camera.position.z = target.z + radius * Math.cos(angle);
+    }
+
+    camera.lookAt(target);
+    controls.target.copy(target);
+    controls.update();
+
+    if (progress < 1) {
+      requestAnimationFrame(animateTour);
+    } else {
+      camera.position.copy(originalCamPos);
+      camera.lookAt(target);
+      controls.target.copy(target);
+      controls.update();
+      autoRotate = originalAutoRotate;
+
+      setTimeout(() => {
+        mediaRecorder.stop();
+      }, 300);
+    }
+  }
+
+  requestAnimationFrame(animateTour);
+}
+
+/* ========== Create footer buttons (28) ========== */
+function createFooterButtons() {
+  const footer = document.getElementById('designFooter');
+  footer.innerHTML = "";
+  let activeBtn = null;
+
+  for (let i = 0; i < modelPaths.length; i++) {
+    const box = document.createElement('div');
+    box.className = 'design-box';
+    box.id = `designBox${i + 1}`;
+
+    const img = document.createElement('img');
+    img.src = designImages[i] || `https://via.placeholder.com/40x30?text=D${i + 1}`;
+    img.alt = `Design ${i + 1}`;
+    box.appendChild(img);
+
+    const span = document.createElement('span');
+    span.textContent = `Design ${i + 1}`;
+    box.appendChild(span);
+
+    if (!modelPaths[i] || modelPaths[i].trim() === "") box.style.opacity = 0.5;
+
+    box.addEventListener('click', () => {
+      if (!modelPaths[i] || modelPaths[i].trim() === "") {
+        alert("No GLB set for this design slot.");
+        return;
+      }
+      loadGLBByIndex(i);
+      if (activeBtn) activeBtn.classList.remove('active');
+      box.classList.add('active');
+      activeBtn = box;
+    });
+
+    footer.appendChild(box);
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    const footer = document.getElementById("designFooter");
+    if (document.fullscreenElement) {
+      footer.style.position = "fixed";
+      footer.style.bottom = "10px";
+      footer.style.left = "0";
+      footer.style.right = "0";
+      footer.style.zIndex = "999999";
+      footer.style.display = "flex";
+      footer.style.pointerEvents = "auto";
+    } else {
+      footer.style.display = "flex";
+    }
+  });
+}
+
+function disableDesignButtons() {
+  for (let i = 1; i <= modelPaths.length; i++) {
+    const box = document.getElementById(`designBox${i}`);
+    if (box) box.style.pointerEvents = 'none';
+  }
+}
+
+function enableDesignButtons() {
+  for (let i = 1; i <= modelPaths.length; i++) {
+    const box = document.getElementById(`designBox${i}`);
+    if (box && modelPaths[i-1] && modelPaths[i-1].trim() !== "") box.style.pointerEvents = 'auto';
+  }
+}
+
+/* ========== Startup ========== */
+(function startup() {
+  initThree();
+  setupUploadHandlers();
+  loadSavedTexturesFromStorage();
+  wireUI();
+  createFooterButtons();
+})();

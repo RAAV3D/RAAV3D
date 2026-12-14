@@ -97,6 +97,76 @@ const itemsConfig = [
   { inputId: "fileDTile", previewId: "previewDTile", clearId: "clearDTile", errorId: "errorDTile", key: "D_Tile" }
 ];
 
+/* ========== Full-Screen Design Loading Lock ========== */
+function getOrCreateDesignLoader() {
+  let overlay = document.getElementById('designLoadingOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'designLoadingOverlay';
+    overlay.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'width:100vw',
+      'height:100vh',
+      'background:rgba(10,12,18,0.82)',
+      'backdrop-filter:blur(4px)',
+      'color:#ffffff',
+      'display:none',
+      'flex-direction:column',
+      'align-items:center',
+      'justify-content:center',
+      'gap:14px',
+      'z-index:2147483647',
+      'pointer-events:all',
+      'user-select:none',
+      'font-family:inherit',
+      'font-size:1.1rem',
+      'font-weight:600',
+      'letter-spacing:0.4px'
+    ].join(';');
+
+    const spinner = document.createElement('div');
+    spinner.style.cssText = [
+      'width:40px',
+      'height:40px',
+      'border:4px solid rgba(255,255,255,0.22)',
+      'border-top-color:#ffffff',
+      'border-radius:50%',
+      'animation:designSpin 0.85s linear infinite'
+    ].join(';');
+
+    if (!document.getElementById('designLoaderKeyframes')) {
+      const style = document.createElement('style');
+      style.id = 'designLoaderKeyframes';
+      style.textContent = '@keyframes designSpin{to{transform:rotate(360deg)}}';
+      document.head.appendChild(style);
+    }
+
+    const text = document.createElement('div');
+    text.id = 'designLoadingText';
+    text.textContent = 'Your design is loading...';
+
+    overlay.appendChild(spinner);
+    overlay.appendChild(text);
+    document.body.appendChild(overlay);
+  }
+  return overlay;
+}
+
+function showDesignLoader(message = 'Your design is loading...') {
+  const overlay = getOrCreateDesignLoader();
+  const textEl = overlay.querySelector('#designLoadingText');
+  if (textEl) textEl.textContent = message;
+  overlay.style.display = 'flex';
+  if (controls) controls.enabled = false;
+}
+
+function hideDesignLoader() {
+  const overlay = document.getElementById('designLoadingOverlay');
+  if (overlay) overlay.style.display = 'none';
+  if (controls) controls.enabled = true;
+}
+
 /* ========== Initialize Three.js ========== */
 function initThree() {
   scene = new THREE.Scene();
@@ -165,6 +235,7 @@ function loadGLBByIndex(idx) {
 
   isLoading = true;
   disableDesignButtons();
+  showDesignLoader('Your design is loading...');
 
   if (gltfScene) {
     scene.remove(gltfScene);
@@ -216,10 +287,12 @@ function loadGLBByIndex(idx) {
         footer.style.display = 'flex';
         footer.setAttribute('aria-hidden', 'false');
       }
+      if (renderer && scene && camera) renderer.render(scene, camera);
       console.log("Loaded design", idx+1, "from", path);
 
       isLoading = false;
       enableDesignButtons();
+      hideDesignLoader();
     },
     (xhr) => {
       if (xhr && xhr.loaded && xhr.total) {
@@ -232,6 +305,7 @@ function loadGLBByIndex(idx) {
       alert("Error loading model: " + path);
       isLoading = false;
       enableDesignButtons();
+      hideDesignLoader();
     }
   );
 }
@@ -576,7 +650,6 @@ if (downloadPdfBtn) {
     const pdfName = prompt("Enter the name of the PDF (e.g. design one):", "Design 1");
     if (!pdfName || pdfName.trim() === "") return;
 
-    // Optional: Show loading overlay if available in your DOM
     const screenLoader = document.getElementById('screenLoader');
     if (screenLoader) {
       const loaderText = screenLoader.querySelector('.loader-text');
@@ -584,7 +657,6 @@ if (downloadPdfBtn) {
       screenLoader.style.display = 'flex';
     }
 
-    // Allow UI to breathe
     await new Promise(resolve => setTimeout(resolve, 50));
 
     const originalPos = camera.position.clone();
@@ -596,9 +668,8 @@ if (downloadPdfBtn) {
     autoRotate = false;
 
     const center = controls.target.clone();
-    // Multiplied by 0.9 for a slight zoom-in effect in all directions
     const distance = boundingBox ? boundingBox.getSize(new THREE.Vector3()).length() * 0.9 : 5;
-    const elevationAngle = Math.PI / 4; // 45 degrees elevation
+    const elevationAngle = Math.PI / 4;
 
     try {
       const { jsPDF } = window.jspdf;
@@ -606,14 +677,12 @@ if (downloadPdfBtn) {
         throw new Error("jsPDF library not loaded.");
       }
 
-      // Set high-resolution export canvas size for crisp PDF images
       const exportWidth = 1920;
       const exportHeight = 1080;
       renderer.setSize(exportWidth, exportHeight, false);
       camera.aspect = exportWidth / exportHeight;
       camera.updateProjectionMatrix();
 
-      // Initialize PDF in LANDSCAPE orientation (90-degree rotation)
       const doc = new jsPDF({
         orientation: 'landscape',
         unit: 'mm',
@@ -623,13 +692,12 @@ if (downloadPdfBtn) {
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
       const margin = 14;
-      const headerHeight = 20; // Space reserved for the title at the top
+      const headerHeight = 20;
 
       const printableWidth = pageWidth - (margin * 2);
       const imgWidth = printableWidth;
-      const imgHeight = imgWidth * (exportHeight / exportWidth); // Proportional 16:9 height
+      const imgHeight = imgWidth * (exportHeight / exportWidth);
 
-      // Number of directional angles to capture around the model (8 angles)
       const totalSteps = 8;
       const capturedImages = [];
 
@@ -637,7 +705,6 @@ if (downloadPdfBtn) {
         const azimuthAngle = (i * 2 * Math.PI) / totalSteps;
 
         camera.up.set(0, 1, 0);
-        // Position camera at 45° angle across different directions with zoom
         camera.position.set(
           center.x + distance * Math.cos(elevationAngle) * Math.sin(azimuthAngle),
           center.y + distance * Math.sin(elevationAngle),
@@ -646,7 +713,6 @@ if (downloadPdfBtn) {
         camera.lookAt(center);
         if (controls) controls.update();
 
-        // Optional hook for real-time mirrors if cubeCamera exists in your scope
         if (typeof cubeCamera !== 'undefined' && typeof mirrorMesh !== 'undefined' && mirrorMesh) {
           mirrorMesh.updateMatrixWorld(true);
           mirrorMesh.getWorldPosition(cubeCamera.position);
@@ -660,11 +726,9 @@ if (downloadPdfBtn) {
         }
 
         renderer.render(scene, camera);
-        // Using JPEG with high quality setting for faster PDF compilation & smaller file size
         capturedImages.push(renderer.domElement.toDataURL('image/jpeg', 0.95));
       }
 
-      // Restore camera and renderer state before compiling PDF pages
       renderer.setSize(window.innerWidth, window.innerHeight);
       camera.aspect = originalAspect;
       camera.fov = originalFov;
@@ -676,17 +740,14 @@ if (downloadPdfBtn) {
       autoRotate = originalAutoRotate;
       renderer.render(scene, camera);
 
-      // Place each captured snapshot on its own separate landscape page
       capturedImages.forEach((imgData, index) => {
         if (index > 0) {
           doc.addPage('a4', 'landscape');
         }
 
-        // Draw title at the top of each page
         doc.setFontSize(16);
         doc.text(pdfName.trim(), margin, 15);
 
-        // Position image right below the title header
         doc.addImage(imgData, 'JPEG', margin, headerHeight, imgWidth, imgHeight);
       });
 
@@ -696,7 +757,6 @@ if (downloadPdfBtn) {
       console.error("PDF generation failed:", err);
       alert("Failed to generate PDF: " + err.message);
     } finally {
-      // Ensure camera state and renderer size are always fully restored
       renderer.setSize(window.innerWidth, window.innerHeight);
       camera.aspect = originalAspect;
       camera.fov = originalFov;
@@ -708,7 +768,6 @@ if (downloadPdfBtn) {
       autoRotate = originalAutoRotate;
       renderer.render(scene, camera);
 
-      // Hide loading overlay
       if (screenLoader) {
         screenLoader.style.display = 'none';
       }
@@ -947,6 +1006,7 @@ function enableDesignButtons() {
 
 /* ========== Startup ========== */
 (function startup() {
+  getOrCreateDesignLoader();
   initThree();
   setupUploadHandlers();
   loadSavedTexturesFromStorage();
