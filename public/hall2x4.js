@@ -8,7 +8,7 @@
 
 /* ========== Put your GLB filenames/URLs here ========== */
 const modelPaths = [
-  "models/hall.glb", "models/room.glb", "/models/.glb",
+  "models/hall.glb", "models/room.glb", "models/hall2.glb",
   "/models/.glb", "/models/.glb", "/models/.glb",
   "/models/.glb", "/models/.glb", "/models/.glb",
   "/models/.glb", "/models/.glb", "/models/.glb",
@@ -934,7 +934,7 @@ function createFooterButtons() {
   footer.innerHTML = "";
   let activeBtn = null;
 
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     if (!modelPaths[i] || modelPaths[i].trim() === "") continue;
 
     const box = document.createElement('div');
