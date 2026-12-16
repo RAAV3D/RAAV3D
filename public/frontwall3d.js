@@ -3,12 +3,12 @@ let currentTileCategory = null;
 
 /* ========== Put your GLB filenames/URLs here (23 entries) ========== */
 const modelPaths = [
-  "models/frontwall3d.glb", 
+  "models/frontwall3d.glb", "models/frontwall3d2.glb", 
 ];
 
 /* ========== Put your design image filenames/URLs here (23 entries) ========== */
 const designImages = [
-  "/images/bathroom3d(18x12)1.png",
+  "/images/bathroom3d(18x12)1.png","/images/bathroom3d(18x12)1.png",
 ];
 
 /* ========== Mesh name groups ========== */
